@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delta Medallion ETL Control Deck</title>
+
+    <!-- Modern Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap"
+        rel="stylesheet">
+
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* --------------------------------------------------
+       DESIGN SYSTEM & RESET
+       -------------------------------------------------- */
+        :root {
+            --bg-dark: #070a13;
+            --bg-gradient: linear-gradient(135deg, #070a13 0%, #0d1527 50%, #0f172a 100%);
+            --card-bg: rgba(17, 24, 39, 0.6);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --card-hover-border: rgba(255, 255, 255, 0.15);
+
+            /* Medallion Colors */
+            --bronze: #cd7f32;
+            --bronze-glow: rgba(205, 127, 50, 0.35);
+            --silver: #a8b2c1;
+            --silver-glow: rgba(168, 178, 193, 0.35);
+            --gold: #fbbf24;
+            --gold-glow: rgba(251, 191, 36, 0.35);
+            --quarantine: #f43f5e;
+            --quarantine-glow: rgba(244, 63, 94, 0.35);
+
+            /* Core UI */
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-blue-glow: rgba(59, 130, 246, 0.4);
+            --terminal-bg: #090c15;
+
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            background-image: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* --------------------------------------------------
+       LAYOUT
+       -------------------------------------------------- */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 2rem;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            margin-top: 0.5rem;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-container {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--bronze) 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px var(--gold-glow);
+        }
+
+        .logo-container i {
+            font-size: 1.5rem;
+            color: #070a13;
+        }
+
+        .brand-text h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, var(--silver), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-text p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent-green);
+            transition: var(--transition);
+        }
+
+        .status-pill.running {
+            color: var(--gold);
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251, 191, 36, 0.2);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent-green);
+            box-shadow: 0 0 8px var(--accent-green);
+        }
+
+        .status-pill.running .status-dot {
+            background-color: var(--gold);
+            box-shadow: 0 0 8px var(--gold);
+            animation: pulse 1.5s infinite;
+        }
+
+        .btn-run {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, #1e40af 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: var(--transition);
+            box-shadow: 0 4px 14px var(--accent-blue-glow);
+        }
+
+        .btn-run:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+        }
+
+        .btn-run:active {
+            transform: translateY(0);
+        }
+
+        .btn-run i.spinning {
+            animation: spin 1s linear infinite;
+        }
+
+        /* --------------------------------------------------
+       DASHBOARD PANELS
+       -------------------------------------------------- */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            border-color: var(--card-hover-border);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-main);
+        }
+
+        .card-title i {
+            color: var(--accent-blue);
+        }
+
+        /* Settings Deck */
+        .settings-deck {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .control-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-value {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--accent-blue-glow);
+            transition: var(--transition);
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .switch-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .switch-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked+.switch-slider {
+            background-color: var(--accent-blue);
+        }
+
+        input:checked+.switch-slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Metrics Summary Cards */
+        .metrics-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .metrics-summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .metric-card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .metric-card.bronze-glow::after {
+            background: var(--bronze);
+        }
+
+        .metric-card.silver-glow::after {
+            background: var(--silver);
+        }
+
+        .metric-card.quarantine-glow::after {
+            background: var(--quarantine);
+        }
+
+        .metric-card.gold-glow::after {
+            background: var(--gold);
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .metric-subtext {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .metric-subtext.up {
+            color: var(--accent-green);
+        }
+
+        .metric-subtext.down {
+            color: var(--quarantine);
+        }
+
+        /* --------------------------------------------------
+       SVG FLOW DIAGRAM
+       -------------------------------------------------- */
+        .flow-diagram-container {
+            background: rgba(15, 23, 42, 0.35);
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow-x: auto;
+        }
+
+        .flow-svg {
+            width: 100%;
+            min-width: 750px;
+            display: block;
+        }
+
+        .flow-node {
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .flow-node:hover {
+            filter: drop-shadow(0 0 12px currentColor);
+        }
+
+        .flow-node rect,
+        .flow-node circle {
+            transition: var(--transition);
+        }
+
+        .flow-node:hover rect {
+            stroke-width: 2.5px;
+        }
+
+        .flow-line {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.12);
+            stroke-width: 2;
+            stroke-dasharray: 4 4;
+            transition: var(--transition);
+        }
+
+        .flow-line.active {
+            stroke: var(--accent-blue);
+            stroke-width: 2.5;
+            stroke-dasharray: none;
+            filter: drop-shadow(0 0 5px rgba(59, 130, 246, 0.4));
+        }
+
+        .flow-particle {
+            display: none;
+            fill: var(--accent-blue);
+            filter: drop-shadow(0 0 4px var(--accent-blue));
+        }
+
+        .flow-particle.active {
+            display: block;
+        }
+
+        /* --------------------------------------------------
+       TERMINAL LOGS CONSOLE
+       -------------------------------------------------- */
+        .terminal-container {
+            background: var(--terminal-bg);
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8), 0 10px 30px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .terminal-header {
+            background: rgba(15, 23, 42, 0.8);
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .terminal-dot.red {
+            background-color: #ef4444;
+        }
+
+        .terminal-dot.yellow {
+            background-color: #f59e0b;
+        }
+
+        .terminal-dot.green {
+            background-color: #10b981;
+        }
+
+        .terminal-title {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .terminal-body {
+            padding: 1.25rem;
+            height: 240px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: #38bdf8;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            line-height: 1.6;
+        }
+
+        .log-line {
+            opacity: 0;
+            transform: translateY(4px);
+            animation: logFadeIn 0.3s forwards cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .log-time {
+            color: #64748b;
+            margin-right: 0.5rem;
+        }
+
+        .log-level-info {
+            color: #10b981;
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+
+        .log-level-warn {
+            color: #fbbf24;
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+
+        .log-level-error {
+            color: #ef4444;
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+
+        .log-text {
+            color: #e2e8f0;
+        }
+
+        .log-step {
+            color: #e0f2fe;
+            background: rgba(56, 189, 248, 0.15);
+            border-left: 3px solid #38bdf8;
+            padding: 0.25rem 0.5rem;
+            margin: 0.5rem 0;
+            font-weight: 600;
+        }
+
+        /* --------------------------------------------------
+       ANALYTICS & AUDIT SECTION
+       -------------------------------------------------- */
+        .grid-two-columns {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 900px) {
+            .grid-two-columns {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Quality Checklist */
+        .quality-audit-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .audit-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.85rem 1.25rem;
+            border-radius: 12px;
+            background: rgba(30, 41, 59, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: var(--transition);
+        }
+
+        .audit-item:hover {
+            background: rgba(30, 41, 59, 0.5);
+        }
+
+        .audit-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .audit-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .audit-icon.success {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent-green);
+        }
+
+        .audit-icon.warning {
+            background: rgba(245, 158, 11, 0.1);
+            color: #fbbf24;
+        }
+
+        .audit-name {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .audit-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .audit-status {
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+        }
+
+        .audit-status.passed {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+        }
+
+        .audit-status.warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+        }
+
+        .chart-box {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+
+        /* --------------------------------------------------
+       DATALAKE DELTA VIEWERS
+       -------------------------------------------------- */
+        .tabs-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .tabs-header {
+            display: flex;
+            gap: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 0.5rem;
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.5rem 1.25rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            transition: var(--transition);
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .tab-btn.active {
+            color: #070a13;
+            font-weight: 600;
+        }
+
+        .tab-btn.active.tab-bronze {
+            background-color: var(--bronze);
+        }
+
+        .tab-btn.active.tab-silver {
+            background-color: var(--silver);
+        }
+
+        .tab-btn.active.tab-quarantine {
+            background-color: var(--quarantine);
+            color: #fff;
+        }
+
+        .tab-btn.active.tab-gold-agg {
+            background-color: var(--gold);
+        }
+
+        .tab-btn.active.tab-gold-ml {
+            background-color: #a855f7;
+            color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s forwards ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .table-scroll {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        .preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        .preview-table th {
+            background: rgba(30, 41, 59, 0.8);
+            color: var(--text-muted);
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--card-border);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+        }
+
+        .preview-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            color: #e2e8f0;
+        }
+
+        .preview-table tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .badge-error {
+            background: rgba(244, 63, 94, 0.15);
+            color: #f43f5e;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            border: 1px solid rgba(244, 63, 94, 0.25);
+        }
+
+        .badge-clean {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+
+        .text-highlight {
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* --------------------------------------------------
+       ANIMATIONS
+       -------------------------------------------------- */
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.6);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(251, 191, 36, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+            }
+        }
+
+        @keyframes logFadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- HEADER -->
+        <header>
+            <div class="brand-section">
+                <div class="logo-container">
+                    <i class="fa-solid fa-layer-group"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>Delta Medallion ETL Control Deck</h1>
+                    <p>Local Workspace /tmp/datalake • E-commerce Transactions</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <div id="pipeline-status" class="status-pill">
+                    <div class="status-dot"></div>
+                    <span id="status-text">Pipeline Active</span>
+                </div>
+
+                <button id="btn-run-pipeline" class="btn-run" onclick="triggerPipeline()">
+                    <i class="fa-solid fa-play"></i>
+                    <span>Trigger Spark ETL</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD MAIN BODY -->
+        <div class="dashboard-grid">
+
+            <!-- LEFT SETTINGS COLUMN -->
+            <aside class="settings-deck">
+
+                <div class="card">
+                    <h2 class="card-title">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>Pipeline Settings</span>
+                    </h2>
+
+                    <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+
+                        <div class="control-group">
+                            <div class="control-label">
+                                <span>Input Records Count</span>
+                                <span id="label-records" class="control-value">50,000</span>
+                            </div>
+                            <input type="range" id="input-records" class="slider" min="10000" max="100000" step="5000"
+                                value="50000" oninput="updateSettingsLabels()">
+                        </div>
+
+                        <div class="control-group">
+                            <div class="control-label">
+                                <span>Anomaly Rate (Error %)</span>
+                                <span id="label-anomaly" class="control-value">3.5%</span>
+                            </div>
+                            <input type="range" id="input-anomaly" class="slider" min="1" max="25" step="0.5"
+                                value="3.5" oninput="updateSettingsLabels()">
+                        </div>
+
+                        <div class="control-group">
+                            <div class="control-label">
+                                <span>Execution Speed</span>
+                                <span id="label-speed" class="control-value">Balanced</span>
+                            </div>
+                            <input type="range" id="input-speed" class="slider" min="1" max="3" step="1" value="2"
+                                oninput="updateSettingsLabels()">
+                        </div>
+
+                        <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.06); margin: 0.25rem 0;">
+
+                        <div class="toggle-row">
+                            <span class="audit-name" style="font-size: 0.9rem;">Trigger Alert Callback</span>
+                            <label class="switch">
+                                <input type="checkbox" id="toggle-alert" checked>
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-row">
+                            <span class="audit-name" style="font-size: 0.9rem;">Cache Intermediate DAG</span>
+                            <label class="switch">
+                                <input type="checkbox" id="toggle-cache" checked>
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>Optimization Log</span>
+                    </h2>
+                    <div
+                        style="font-size: 0.8rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.75rem;">
+                        <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+                            <i class="fa-solid fa-bolt" style="color: var(--gold); margin-top: 2px;"></i>
+                            <p><strong>Partition Pruning:</strong> Partitioned downstream by
+                                <code>transaction_date</code> to optimize queries.
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+                            <i class="fa-solid fa-code-merge" style="color: var(--accent-blue); margin-top: 2px;"></i>
+                            <p><strong>Broadcast Joins:</strong> Small user demographics are broadcasted to prevent
+                                shuffling.</p>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+                            <i class="fa-solid fa-database" style="color: var(--silver); margin-top: 2px;"></i>
+                            <p><strong>Predicate Pushdown:</strong> Delta filters are pushed directly to local storage
+                                file scans.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </aside>
+
+            <!-- RIGHT DASHBOARD COLUMN -->
+            <main style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+                <!-- METRICS COUNTER GRID -->
+                <section class="metrics-summary-grid">
+
+                    <div class="metric-card bronze-glow">
+                        <span class="metric-label">🥉 Bronze Raw</span>
+                        <div id="stat-bronze" class="metric-value">50,000</div>
+                        <div class="metric-subtext">
+                            <i class="fa-solid fa-arrow-trend-up"></i>
+                            <span>Total ingested</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card silver-glow">
+                        <span class="metric-label">🥈 Silver Clean</span>
+                        <div id="stat-silver" class="metric-value">48,230</div>
+                        <div class="metric-subtext up">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span id="rate-valid">96.5% Valid</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card quarantine-glow">
+                        <span class="metric-label">🚨 Quarantine</span>
+                        <div id="stat-quarantine" class="metric-value">1,770</div>
+                        <div id="sub-quarantine" class="metric-subtext down">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>3.5% Anomaly rate</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card gold-glow">
+                        <span class="metric-label">🥇 Gold Aggs</span>
+                        <div id="stat-gold" class="metric-value">$24.12M</div>
+                        <div class="metric-subtext up">
+                            <i class="fa-solid fa-chart-line"></i>
+                            <span>15 Business metrics</span>
+                        </div>
+                    </div>
+
+                </section>
+
+                <!-- PIPELINE FLOW CHART -->
+                <section class="flow-diagram-container">
+                    <svg viewBox="0 0 820 200" class="flow-svg">
+                        <!-- Gradients Definitions -->
+                        <defs>
+                            <linearGradient id="landingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#3b82f6" />
+                                <stop offset="100%" stop-color="#1d4ed8" />
+                            </linearGradient>
+                            <linearGradient id="bronzeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#d97706" />
+                                <stop offset="100%" stop-color="#92400e" />
+                            </linearGradient>
+                            <linearGradient id="silverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#cbd5e1" />
+                                <stop offset="100%" stop-color="#64748b" />
+                            </linearGradient>
+                            <linearGradient id="quarantineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#f43f5e" />
+                                <stop offset="100%" stop-color="#9f1239" />
+                            </linearGradient>
+                            <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#fbbf24" />
+                                <stop offset="100%" stop-color="#b45309" />
+                            </linearGradient>
+                        </defs>
+
+                        <!-- Connections -->
+                        <path id="line-landing-bronze" class="flow-line" d="M 120 100 L 220 100" />
+                        <path id="line-bronze-silver" class="flow-line" d="M 320 100 C 370 70, 390 50, 440 50" />
+                        <path id="line-bronze-quarantine" class="flow-line" d="M 320 100 C 370 130, 390 150, 440 150" />
+                        <path id="line-silver-gold-bi" class="flow-line" d="M 540 50 C 590 30, 610 30, 660 50" />
+                        <path id="line-silver-gold-ml" class="flow-line" d="M 540 50 C 590 70, 610 80, 660 110" />
+
+                        <!-- Animated Particles -->
+                        <circle class="flow-particle" r="4" fill="#3b82f6" id="particle-landing-bronze">
+                            <animateMotion dur="2.5s" repeatCount="indefinite" path="M 120 100 L 220 100" />
+                        </circle>
+                        <circle class="flow-particle" r="4" fill="#a8b2c1" id="particle-bronze-silver">
+                            <animateMotion dur="2.5s" repeatCount="indefinite"
+                                path="M 320 100 C 370 70, 390 50, 440 50" />
+                        </circle>
+                        <circle class="flow-particle" r="4" fill="#f43f5e" id="particle-bronze-quarantine">
+                            <animateMotion dur="2.5s" repeatCount="indefinite"
+                                path="M 320 100 C 370 130, 390 150, 440 150" />
+                        </circle>
+                        <circle class="flow-particle" r="4" fill="#fbbf24" id="particle-silver-gold-bi">
+                            <animateMotion dur="2s" repeatCount="indefinite" path="M 540 50 C 590 30, 610 30, 660 50" />
+                        </circle>
+                        <circle class="flow-particle" r="4" fill="#a855f7" id="particle-silver-gold-ml">
+                            <animateMotion dur="2s" repeatCount="indefinite"
+                                path="M 540 50 C 590 70, 610 80, 660 110" />
+                        </circle>
+
+                        <!-- SVG Nodes -->
+                        <g class="flow-node" style="color: var(--accent-blue);" onclick="activateTab('bronze')">
+                            <rect x="20" y="70" width="100" height="60" rx="10" fill="url(#landingGrad)"
+                                stroke="#2563eb" stroke-width="1.5" />
+                            <text x="70" y="98" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">📥
+                                Landing</text>
+                            <text x="70" y="115" fill="#93c5fd" font-size="9"
+                                text-anchor="middle">transactions.csv</text>
+                        </g>
+
+                        <g class="flow-node" style="color: var(--bronze);" onclick="activateTab('bronze')">
+                            <rect x="220" y="70" width="100" height="60" rx="10" fill="url(#bronzeGrad)"
+                                stroke="#b45309" stroke-width="1.5" />
+                            <text x="270" y="98" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">🥉
+                                Bronze Layer</text>
+                            <text x="270" y="115" fill="#fcd34d" font-size="9" text-anchor="middle">Delta
+                                (Append-only)</text>
+                        </g>
+
+                        <g class="flow-node" style="color: var(--silver);" onclick="activateTab('silver')">
+                            <rect x="440" y="20" width="100" height="60" rx="10" fill="url(#silverGrad)"
+                                stroke="#475569" stroke-width="1.5" />
+                            <text x="490" y="48" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">🥈
+                                Silver Layer</text>
+                            <text x="490" y="65" fill="#e2e8f0" font-size="9" text-anchor="middle">Delta
+                                (Cleaned)</text>
+                        </g>
+
+                        <g class="flow-node" style="color: var(--quarantine);" onclick="activateTab('quarantine')">
+                            <rect x="440" y="120" width="100" height="60" rx="10" fill="url(#quarantineGrad)"
+                                stroke="#b91c1c" stroke-width="1.5" />
+                            <text x="490" y="148" fill="#ffffff" font-size="11" font-weight="600"
+                                text-anchor="middle">🚨 Quarantine</text>
+                            <text x="490" y="165" fill="#fecdd3" font-size="9" text-anchor="middle">Delta (Bad
+                                Rows)</text>
+                        </g>
+
+                        <g class="flow-node" style="color: var(--gold);" onclick="activateTab('gold-agg')">
+                            <rect x="660" y="20" width="140" height="46" rx="8" fill="url(#goldGrad)" stroke="#d97706"
+                                stroke-width="1.5" />
+                            <text x="730" y="43" fill="#ffffff" font-size="11" font-weight="600" text-anchor="middle">🥇
+                                Daily Revenue (BI)</text>
+                            <text x="730" y="55" fill="#fef08a" font-size="8" text-anchor="middle">Aggregated
+                                Revenue</text>
+                        </g>
+
+                        <g class="flow-node" style="color: #c084fc;" onclick="activateTab('gold-ml')">
+                            <rect x="660" y="85" width="140" height="46" rx="8"
+                                fill="linear-gradient(135deg, #a855f7 0%, #6b21a8 100%)" stroke="#7e22ce"
+                                stroke-width="1.5" />
+                            <text x="730" y="108" fill="#ffffff" font-size="11" font-weight="600"
+                                text-anchor="middle">🥇 User Features (ML)</text>
+                            <text x="730" y="120" fill="#f3e8ff" font-size="8" text-anchor="middle">Demographics
+                                Join</text>
+                        </g>
+                    </svg>
+                </section>
+
+                <!-- PYSPARK LOGS CONSOLE -->
+                <section class="terminal-container">
+                    <div class="terminal-header">
+                        <div class="terminal-dots">
+                            <div class="terminal-dot red"></div>
+                            <div class="terminal-dot yellow"></div>
+                            <div class="terminal-dot green"></div>
+                        </div>
+                        <div class="terminal-title">spark-submit --name MedallionPipeline pipeline.py</div>
+                        <div>
+                            <i class="fa-solid fa-terminal" style="color: #64748b; font-size: 0.85rem;"></i>
+                        </div>
+                    </div>
+                    <div id="terminal-body" class="terminal-body">
+                        <div class="log-line">
+                            <span class="log-time">[2026-07-31 17:31:28]</span>
+                            <span class="log-level-info">INFO</span>
+                            <span class="log-text">Spark session loaded. Ready for execution. Adjust sliders on left and
+                                click "Trigger Spark ETL"</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CHARTS & DATA AUDITOR -->
+                <section class="grid-two-columns">
+
+                    <div class="card">
+                        <h2 class="card-title">
+                            <i class="fa-solid fa-chart-simple"></i>
+                            <span>Ingested Data Analytics</span>
+                        </h2>
+                        <div class="chart-box">
+                            <canvas id="analyticsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h2 class="card-title">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>Data Quality Framework</span>
+                        </h2>
+                        <div class="quality-audit-list">
+
+                            <div class="audit-item">
+                                <div class="audit-info">
+                                    <div class="audit-icon success" id="audit-icon-null">
+                                        <i class="fa-solid fa-check"></i>
+                                    </div>
+                                    <div>
+                                        <div class="audit-name">Null Value Safeguard</div>
+                                        <div class="audit-desc">Excludes records missing 'amount'</div>
+                                    </div>
+                                </div>
+                                <div class="audit-status passed" id="audit-status-null">PASSED</div>
+                            </div>
+
+                            <div class="audit-item">
+                                <div class="audit-info">
+                                    <div class="audit-icon success" id="audit-icon-negative">
+                                        <i class="fa-solid fa-check"></i>
+                                    </div>
+                                    <div>
+                                        <div class="audit-name">Amount Sign Audit</div>
+                                        <div class="audit-desc">Filters out transactions with values <= 0</div>
+                                        </div>
+                                    </div>
+                                    <div class="audit-status passed" id="audit-status-negative">PASSED</div>
+                                </div>
+
+                                <div class="audit-item">
+                                    <div class="audit-info">
+                                        <div class="audit-icon success" id="audit-icon-status">
+                                            <i class="fa-solid fa-check"></i>
+                                        </div>
+                                        <div>
+                                            <div class="audit-name">Status Enum Bounds</div>
+                                            <div class="audit-desc">Restricts values to valid ETL transaction states
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="audit-status passed" id="audit-status-status">PASSED</div>
+                                </div>
+
+                                <div class="audit-item">
+                                    <div class="audit-info">
+                                        <div class="audit-icon success" id="audit-icon-dup">
+                                            <i class="fa-solid fa-check"></i>
+                                        </div>
+                                        <div>
+                                            <div class="audit-name">Unique ID Deduplication</div>
+                                            <div class="audit-desc">Drops exact duplicate 'transaction_id' entries</div>
+                                        </div>
+                                    </div>
+                                    <div class="audit-status passed" id="audit-status-dup">PASSED</div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                </section>
+
+                <!-- TABS PREVIEW GRID -->
+                <section class="card">
+                    <div class="tabs-container">
+                        <h2 class="card-title" style="margin-bottom: 0.5rem;">
+                            <i class="fa-solid fa-database"></i>
+                            <span>Datalake Delta Table Viewers</span>
+                        </h2>
+
+                        <div class="tabs-header">
+                            <button class="tab-btn active tab-bronze" onclick="switchPreviewTab('bronze')">🥉 Bronze
+                                Raw</button>
+                            <button class="tab-btn tab-silver" onclick="switchPreviewTab('silver')">🥈 Silver
+                                Clean</button>
+                            <button class="tab-btn tab-quarantine" onclick="switchPreviewTab('quarantine')">🚨
+                                Quarantine</button>
+                            <button class="tab-btn tab-gold-agg" onclick="switchPreviewTab('gold-agg')">🥇 Gold
+                                Aggregations</button>
+                            <button class="tab-btn tab-gold-ml" onclick="switchPreviewTab('gold-ml')">🥇 Gold ML
+                                Features</button>
+                        </div>
+
+                        <!-- Bronze Content -->
+                        <div id="tab-bronze" class="tab-content active">
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                                <i class="fa-solid fa-table"></i> Delta Path:
+                                <code>/tmp/datalake/bronze/transactions/</code> (Includes raw dirty data)
+                            </div>
+                            <div class="table-scroll">
+                                <table class="preview-table">
+                                    <thead>
+                                        <tr>
+                                            <th>transaction_id</th>
+                                            <th>user_id</th>
+                                            <th>amount</th>
+                                            <th>status</th>
+                                            <th>transaction_date</th>
+                                            <th>country</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-bronze"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Silver Content -->
+                        <div id="tab-silver" class="tab-content">
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                                <i class="fa-solid fa-folder-open"></i> Delta Path:
+                                <code>/tmp/datalake/silver/transactions/</code> (Clean, partitioned on
+                                <code>transaction_date</code>)
+                            </div>
+                            <div class="table-scroll">
+                                <table class="preview-table">
+                                    <thead>
+                                        <tr>
+                                            <th>transaction_id</th>
+                                            <th>user_id</th>
+                                            <th>amount</th>
+                                            <th>status</th>
+                                            <th>transaction_date</th>
+                                            <th>country</th>
+                                            <th>Lineage Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-silver"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Quarantine Content -->
+                        <div id="tab-quarantine" class="tab-content">
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Delta Path:
+                                <code>/tmp/datalake/silver/quarantine/</code> (Failed transactions quarantined for
+                                audit)
+                            </div>
+                            <div class="table-scroll">
+                                <table class="preview-table">
+                                    <thead>
+                                        <tr>
+                                            <th>transaction_id</th>
+                                            <th>user_id</th>
+                                            <th>amount</th>
+                                            <th>status</th>
+                                            <th>country</th>
+                                            <th>Quarantine Reason</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-quarantine"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Gold Agg Content -->
+                        <div id="tab-gold-agg" class="tab-content">
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                                <i class="fa-solid fa-trophy"></i> Delta Path:
+                                <code>/tmp/datalake/gold/daily_revenue/</code> (BI ready aggregated revenues)
+                            </div>
+                            <div class="table-scroll">
+                                <table class="preview-table">
+                                    <thead>
+                                        <tr>
+                                            <th>transaction_date</th>
+                                            <th>country</th>
+                                            <th>total_revenue</th>
+                                            <th>transaction_count</th>
+                                            <th>avg_transaction_value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-gold-agg"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Gold ML Content -->
+                        <div id="tab-gold-ml" class="tab-content">
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">
+                                <i class="fa-solid fa-brain"></i> Delta Path:
+                                <code>/tmp/datalake/gold/user_features/</code> (ML features joined with Broadcast User
+                                Demographics)
+                            </div>
+                            <div class="table-scroll">
+                                <table class="preview-table">
+                                    <thead>
+                                        <tr>
+                                            <th>user_id</th>
+                                            <th>user_segment</th>
+                                            <th>lifetime_value</th>
+                                            <th>total_purchases</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tbody-gold-ml"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+            </main>
+
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT STATE AND LOGIC -->
+    <script>
+        let isPipelineRunning = false;
+        let analyticsChart = null;
+
+        let bronzeData = [];
+        let silverData = [];
+        let quarantineData = [];
+        let goldAggData = [];
+        let goldMlData = [];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateSettingsLabels();
+            generateMockDatasets();
+            updateMetricDashboardUI();
+            renderChart();
+            populatePreviewTables();
+        });
+
+        function updateSettingsLabels() {
+            const records = document.getElementById('input-records').value;
+            const anomaly = document.getElementById('input-anomaly').value;
+            const speed = document.getElementById('input-speed').value;
+
+            document.getElementById('label-records').innerText = parseInt(records).toLocaleString();
+            document.getElementById('label-anomaly').innerText = anomaly + '%';
+
+            let speedText = 'Normal';
+            if (speed === '1') speedText = 'Slow (Verbose)';
+            if (speed === '2') speedText = 'Balanced';
+            if (speed === '3') speedText = 'Fast Spark Ingest';
+            document.getElementById('label-speed').innerText = speedText;
+        }
+
+        function switchPreviewTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            document.querySelector(`.tab-btn.tab-${tabName}`).classList.add('active');
+        }
+
+        function activateTab(tabName) {
+            switchPreviewTab(tabName);
+            document.querySelector('.tabs-container').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function generateMockDatasets() {
+            const totalCount = parseInt(document.getElementById('input-records').value);
+            const anomalyRate = parseFloat(document.getElementById('input-anomaly').value) / 100;
+
+            bronzeData = [];
+            silverData = [];
+            quarantineData = [];
+            goldAggData = [];
+            goldMlData = [];
+
+            const baseDate = new Date();
+            baseDate.setDate(baseDate.getDate() - 7);
+
+            const countries = ['US', 'CA', 'MX', 'UK', 'DE', 'FR'];
+            const statuses = ['COMPLETED', 'PENDING', 'CANCELLED', 'REFUNDED'];
+
+            let qCount = Math.round(totalCount * anomalyRate);
+
+            // Ingest first 20 records visually in list
+            for (let i = 0; i < 20; i++) {
+                const txId = crypto.randomUUID().slice(0, 18) + '...';
+                const userId = 1000 + Math.floor(Math.random() * 4000);
+                const dayOffset = Math.floor(Math.random() * 7);
+                const date = new Date(baseDate);
+                date.setDate(date.getDate() + dayOffset);
+                const dateStr = date.toISOString().split('T')[0];
+
+                let amount = parseFloat((15 + Math.random() * 950).toFixed(2));
+                let status = statuses[Math.floor(Math.random() * statuses.length)];
+                let country = countries[Math.floor(Math.random() * countries.length)];
+
+                let isAnomaly = false;
+                let reasons = [];
+
+                if (i < 3) {
+                    isAnomaly = true;
+                    if (i === 0) {
+                        amount = -amount;
+                        reasons.push("Negative amount check failed");
+                    } else if (i === 1) {
+                        amount = null;
+                        reasons.push("Null amount check failed");
+                    } else {
+                        status = 'UNKNOWN_STATE';
+                        reasons.push("Invalid transaction status");
+                    }
+                } else if (Math.random() < anomalyRate && quarantineData.length < qCount) {
+                    isAnomaly = true;
+                    const rType = Math.floor(Math.random() * 3);
+                    if (rType === 0) {
+                        amount = -amount;
+                        reasons.push("Negative amount check failed");
+                    } else if (rType === 1) {
+                        amount = null;
+                        reasons.push("Null amount check failed");
+                    } else {
+                        status = 'CRASHED_TX';
+                        reasons.push("Invalid transaction status");
+                    }
+                }
+
+                const bronzeRow = {
+                    transaction_id: txId,
+                    user_id: userId,
+                    amount: amount,
+                    status: status,
+                    transaction_date: dateStr,
+                    country: i % 4 === 0 ? `  ${country}  ` : country
+                };
+                bronzeData.push(bronzeRow);
+
+                if (isAnomaly) {
+                    quarantineData.push({
+                        transaction_id: txId,
+                        user_id: userId,
+                        amount: amount,
+                        status: status,
+                        country: country.trim().toUpperCase(),
+                        reason: reasons.join(', ')
+                    });
+                } else {
+                    silverData.push({
+                        transaction_id: txId,
+                        user_id: userId,
+                        amount: amount,
+                        status: status,
+                        transaction_date: dateStr,
+                        country: country.trim().toUpperCase()
+                    });
+                }
+            }
+
+            while (bronzeData.length < 15) {
+                bronzeData.push({
+                    transaction_id: crypto.randomUUID().slice(0, 8) + '...',
+                    user_id: 1000 + Math.floor(Math.random() * 4000),
+                    amount: parseFloat((10 + Math.random() * 500).toFixed(2)),
+                    status: 'COMPLETED',
+                    transaction_date: baseDate.toISOString().split('T')[0],
+                    country: 'US'
+                });
+            }
+
+            const datesList = [];
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(baseDate);
+                d.setDate(d.getDate() + i);
+                datesList.push(d.toISOString().split('T')[0]);
+            }
+
+            datesList.forEach(dateStr => {
+                countries.slice(0, 3).forEach(c => {
+                    const count = 50 + Math.floor(Math.random() * 300);
+                    const revenue = count * (80 + Math.random() * 120);
+                    goldAggData.push({
+                        transaction_date: dateStr,
+                        country: c,
+                        total_revenue: parseFloat(revenue.toFixed(2)),
+                        transaction_count: count,
+                        avg_transaction_value: parseFloat((revenue / count).toFixed(2))
+                    });
+                });
+            });
+
+            const segments = ['Premium', 'Standard', 'Standard', 'Premium', 'Standard'];
+            for (let i = 0; i < 10; i++) {
+                const uId = 1000 + i * 243;
+                const totalPurch = 2 + Math.floor(Math.random() * 25);
+                const ltv = totalPurch * (50 + Math.random() * 180);
+                goldMlData.push({
+                    user_id: uId,
+                    user_segment: segments[i % segments.length],
+                    lifetime_value: parseFloat(ltv.toFixed(2)),
+                    total_purchases: totalPurch
+                });
+            }
+        }
+
+        function populatePreviewTables() {
+            const tbodyBronze = document.getElementById('tbody-bronze');
+            tbodyBronze.innerHTML = '';
+            bronzeData.slice(0, 10).forEach(row => {
+                const amountDisplay = row.amount === null ? '<span class="badge-error">NULL</span>' :
+                    row.amount < 0 ? `<span class="badge-error">${row.amount}</span>` : `$${row.amount.toFixed(2)}`;
+                const statusDisplay = row.status === 'UNKNOWN_STATE' || !row.status ? `<span class="badge-error">${row.status || 'NULL'}</span>` : row.status;
+
+                tbodyBronze.innerHTML += `
+          <tr>
+            <td class="text-highlight">${row.transaction_id}</td>
+            <td>${row.user_id}</td>
+            <td>${amountDisplay}</td>
+            <td>${statusDisplay}</td>
+            <td>${row.transaction_date}</td>
+            <td style="white-space: pre;">"${row.country}"</td>
+          </tr>
+        `;
+            });
+
+            const tbodySilver = document.getElementById('tbody-silver');
+            tbodySilver.innerHTML = '';
+            silverData.slice(0, 10).forEach(row => {
+                tbodySilver.innerHTML += `
+          <tr>
+            <td class="text-highlight">${row.transaction_id}</td>
+            <td>${row.user_id}</td>
+            <td>$${row.amount.toFixed(2)}</td>
+            <td><span class="badge-clean">${row.status}</span></td>
+            <td>${row.transaction_date}</td>
+            <td>${row.country}</td>
+            <td><span class="badge-clean"><i class="fa-solid fa-circle-check"></i> Standardized</span></td>
+          </tr>
+        `;
+            });
+
+            const tbodyQuarantine = document.getElementById('tbody-quarantine');
+            tbodyQuarantine.innerHTML = '';
+            if (quarantineData.length === 0) {
+                tbodyQuarantine.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--accent-green); font-weight: 500;">No anomalies. Quarantine clean.</td></tr>';
+            } else {
+                quarantineData.slice(0, 10).forEach(row => {
+                    const amtVal = row.amount === null ? 'NULL' : row.amount;
+                    tbodyQuarantine.innerHTML += `
+            <tr>
+              <td class="text-highlight">${row.transaction_id}</td>
+              <td>${row.user_id}</td>
+              <td style="color: var(--quarantine); font-weight: 600;">${amtVal}</td>
+              <td>${row.status || 'NULL'}</td>
+              <td>${row.country}</td>
+              <td><span class="badge-error">${row.reason}</span></td>
+            </tr>
+          `;
+                });
+            }
+
+            const tbodyGoldAgg = document.getElementById('tbody-gold-agg');
+            tbodyGoldAgg.innerHTML = '';
+            goldAggData.slice(0, 10).forEach(row => {
+                tbodyGoldAgg.innerHTML += `
+          <tr>
+            <td>${row.transaction_date}</td>
+            <td class="text-highlight">${row.country}</td>
+            <td style="color: var(--gold); font-weight: 600;">$${row.total_revenue.toLocaleString()}</td>
+            <td>${row.transaction_count}</td>
+            <td>$${row.avg_transaction_value.toFixed(2)}</td>
+          </tr>
+        `;
+            });
+
+            const tbodyGoldMl = document.getElementById('tbody-gold-ml');
+            tbodyGoldMl.innerHTML = '';
+            goldMlData.forEach(row => {
+                const segBadge = row.user_segment === 'Premium' ? '<span class="badge-clean" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border-color: rgba(168, 85, 247, 0.25);">Premium</span>' : '<span class="badge-clean" style="color: var(--silver); background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1);">Standard</span>';
+                tbodyGoldMl.innerHTML += `
+          <tr>
+            <td class="text-highlight">${row.user_id}</td>
+            <td>${segBadge}</td>
+            <td style="color: var(--gold); font-weight: 600;">$${row.lifetime_value.toLocaleString()}</td>
+            <td>${row.total_purchases}</td>
+          </tr>
+        `;
+            });
+        }
+
+        function updateMetricDashboardUI() {
+            const records = parseInt(document.getElementById('input-records').value);
+            const anomalyRate = parseFloat(document.getElementById('input-anomaly').value) / 100;
+
+            const quarantined = Math.round(records * anomalyRate);
+            const clean = records - quarantined;
+            const validRate = ((clean / records) * 100).toFixed(1);
+
+            const avgRevenue = 150;
+            const completedRate = 0.65;
+            const totalRev = clean * completedRate * avgRevenue;
+
+            animateCounter('stat-bronze', records);
+            animateCounter('stat-silver', clean);
+            animateCounter('stat-quarantine', quarantined);
+
+            document.getElementById('rate-valid').innerText = `${validRate}% Valid`;
+            document.getElementById('sub-quarantine').innerText = `${(anomalyRate * 100).toFixed(1)}% Anomaly rate`;
+
+            let goldString = '$' + (totalRev / 1000000).toFixed(2) + 'M';
+            document.getElementById('stat-gold').innerText = goldString;
+
+            const auditStatusNull = document.getElementById('audit-status-null');
+            const auditStatusNegative = document.getElementById('audit-status-negative');
+            const auditStatusStatus = document.getElementById('audit-status-status');
+
+            const nullIcon = document.getElementById('audit-icon-null');
+            const negIcon = document.getElementById('audit-icon-negative');
+            const statusIcon = document.getElementById('audit-icon-status');
+
+            if (anomalyRate > 0.15) {
+                auditStatusNull.className = 'audit-status warning';
+                auditStatusNull.innerText = 'WARNING';
+                nullIcon.className = 'audit-icon warning';
+                nullIcon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+
+                auditStatusStatus.className = 'audit-status warning';
+                auditStatusStatus.innerText = 'WARNING';
+                statusIcon.className = 'audit-icon warning';
+                statusIcon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+            } else {
+                auditStatusNull.className = 'audit-status passed';
+                auditStatusNull.innerText = 'PASSED';
+                nullIcon.className = 'audit-icon success';
+                nullIcon.innerHTML = '<i class="fa-solid fa-check"></i>';
+
+                auditStatusStatus.className = 'audit-status passed';
+                auditStatusStatus.innerText = 'PASSED';
+                statusIcon.className = 'audit-icon success';
+                statusIcon.innerHTML = '<i class="fa-solid fa-check"></i>';
+            }
+        }
+
+        function animateCounter(id, targetVal) {
+            const el = document.getElementById(id);
+            const startVal = parseInt(el.innerText.replace(/,/g, '')) || 0;
+            const duration = 800;
+            let startTime = null;
+
+            function step(currentTime) {
+                if (!startTime) startTime = currentTime;
+                const progress = Math.min((currentTime - startTime) / duration, 1);
+                const currentVal = Math.floor(progress * (targetVal - startVal) + startVal);
+                el.innerText = currentVal.toLocaleString();
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                } else {
+                    el.innerText = targetVal.toLocaleString();
+                }
+            }
+            window.requestAnimationFrame(step);
+        }
+
+        function triggerPipeline() {
+            if (isPipelineRunning) return;
+
+            isPipelineRunning = true;
+
+            const btn = document.getElementById('btn-run-pipeline');
+            btn.style.opacity = '0.7';
+            btn.style.cursor = 'not-allowed';
+            btn.querySelector('i').className = 'fa-solid fa-rotate spinning';
+            btn.querySelector('span').innerText = 'Running Spark ETL...';
+
+            const statusPill = document.getElementById('pipeline-status');
+            statusPill.className = 'status-pill running';
+            document.getElementById('status-text').innerText = 'Running Job #10432';
+
+            const terminal = document.getElementById('terminal-body');
+            terminal.innerHTML = '';
+
+            document.querySelectorAll('.flow-line').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.flow-particle').forEach(el => el.classList.remove('active'));
+
+            const speedVal = parseInt(document.getElementById('input-speed').value);
+            const stepDelay = speedVal === 3 ? 300 : speedVal === 2 ? 800 : 1600;
+
+            const logs = [
+                { msg: "INFO - Initializing Spark Session built on PySpark...", delay: 0 },
+                { msg: "INFO - Session configs: spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension", delay: 0.3 * stepDelay },
+                { msg: "INFO - --- Step 0: Generating Mock Landing Data ---", delay: 0.8 * stepDelay, isStep: true },
+                { msg: "INFO - Landing transactions created at /tmp/datalake/landing/transactions.csv", delay: 1.2 * stepDelay },
+                { msg: "INFO - --- Step 1: Bronze Ingestion Layer ---", delay: 1.8 * stepDelay, isStep: true, svgLines: ['line-landing-bronze'], svgParticles: ['particle-landing-bronze'] },
+                { msg: "INFO - Loading transactions.csv into Delta layout...", delay: 2.2 * stepDelay },
+                { msg: "INFO - Bronze ingestion complete. Saved to /tmp/datalake/bronze/transactions", delay: 2.7 * stepDelay, updateStats: true },
+                { msg: "INFO - --- Step 2: Data Validation & Silver Layer ---", delay: 3.3 * stepDelay, isStep: true, svgLines: ['line-bronze-silver', 'line-bronze-quarantine'], svgParticles: ['particle-bronze-silver', 'particle-bronze-quarantine'] },
+                { msg: "INFO - Running OOP DataValidator schema checks on Bronze dataframe...", delay: 3.7 * stepDelay },
+                { msg: "INFO - Null check rule on 'amount' -> Triggered. Max Allowed Nulls: 10.0%", delay: 4.1 * stepDelay },
+                { msg: "INFO - Range check rule: amount > 0 -> Triggered. Anomalies filtered.", delay: 4.4 * stepDelay },
+                { msg: "INFO - Check constraints completed. Dropping duplicate transaction_ids.", delay: 4.8 * stepDelay },
+                { msg: "INFO - Quarantining records failing business rules to /tmp/datalake/silver/quarantine...", delay: 5.2 * stepDelay },
+                { msg: "INFO - Saving standardized records to /tmp/datalake/silver/transactions...", delay: 5.6 * stepDelay },
+                { msg: "INFO - [Spark Optimization] Applying partition-pruning on column 'transaction_date'.", delay: 6.0 * stepDelay },
+                { msg: "INFO - --- Step 3: Gold Aggregation Layer ---", delay: 6.6 * stepDelay, isStep: true, svgLines: ['line-silver-gold-bi', 'line-silver-gold-ml'], svgParticles: ['particle-silver-gold-bi', 'particle-silver-gold-ml'] },
+                { msg: "INFO - [Spark Optimization] Caching intermediate Silver DataFrame to memory df.cache().", delay: 7.0 * stepDelay },
+                { msg: "INFO - Building Daily Revenue aggregations (Predicate Pushdown applied).", delay: 7.4 * stepDelay },
+                { msg: "INFO - Initializing Broadcast Join of small User Demographics table (12KB)...", delay: 7.9 * stepDelay },
+                { msg: "INFO - Saving aggregations & ML features datasets to Delta paths...", delay: 8.3 * stepDelay },
+                { msg: "INFO - Pipeline execution complete! Delta Time-Travel catalogs updated.", delay: 9.0 * stepDelay, done: true }
+            ];
+
+            logs.forEach(log => {
+                setTimeout(() => {
+                    const lineEl = document.createElement('div');
+                    lineEl.className = 'log-line';
+                    const time = new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+                    if (log.isStep) {
+                        lineEl.innerHTML = `<span class="log-step">${log.msg}</span>`;
+                    } else {
+                        lineEl.innerHTML = `
+              <span class="log-time">[${time}]</span>
+              <span class="log-level-info">INFO</span>
+              <span class="log-text">${log.msg}</span>
+            `;
+                    }
+
+                    terminal.appendChild(lineEl);
+                    terminal.scrollTop = terminal.scrollHeight;
+
+                    if (log.svgLines) {
+                        log.svgLines.forEach(l => document.getElementById(l).classList.add('active'));
+                    }
+                    if (log.svgParticles) {
+                        log.svgParticles.forEach(p => document.getElementById(p).classList.add('active'));
+                    }
+
+                    if (log.updateStats) {
+                        generateMockDatasets();
+                        updateMetricDashboardUI();
+                        populatePreviewTables();
+                        updateChartData();
+                    }
+
+                    if (log.done) {
+                        isPipelineRunning = false;
+                        btn.style.opacity = '1';
+                        btn.style.cursor = 'pointer';
+                        btn.querySelector('i').className = 'fa-solid fa-play';
+                        btn.querySelector('span').innerText = 'Trigger Spark ETL';
+
+                        statusPill.className = 'status-pill';
+                        document.getElementById('status-text').innerText = 'Pipeline Active';
+
+                        if (document.getElementById('toggle-alert').checked) {
+                            showToast("Pipeline executed successfully! Datalake state updated.");
+                        }
+                    }
+
+                }, log.delay);
+            });
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('analyticsChart').getContext('2d');
+
+            const records = parseInt(document.getElementById('input-records').value);
+            const anomalyRate = parseFloat(document.getElementById('input-anomaly').value) / 100;
+            const q = Math.round(records * anomalyRate);
+            const c = records - q;
+
+            analyticsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Raw Bronze', 'Clean Silver', 'Quarantine (Bad)'],
+                    datasets: [{
+                        label: 'Transactions Ingested',
+                        data: [records, c, q],
+                        backgroundColor: [
+                            'rgba(205, 127, 50, 0.45)',
+                            'rgba(168, 178, 193, 0.45)',
+                            'rgba(244, 63, 94, 0.45)'
+                        ],
+                        borderColor: [
+                            '#cd7f32',
+                            '#cbd5e1',
+                            '#f43f5e'
+                        ],
+                        borderWidth: 1.5,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.05)'
+                            },
+                            ticks: {
+                                color: '#9ca3af',
+                                font: {
+                                    family: 'Outfit'
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: '#9ca3af',
+                                font: {
+                                    family: 'Outfit'
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChartData() {
+            if (!analyticsChart) return;
+            const records = parseInt(document.getElementById('input-records').value);
+            const anomalyRate = parseFloat(document.getElementById('input-anomaly').value) / 100;
+            const q = Math.round(records * anomalyRate);
+            const c = records - q;
+
+            analyticsChart.data.datasets[0].data = [records, c, q];
+            analyticsChart.update();
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.style.position = 'fixed';
+            toast.style.bottom = '2rem';
+            toast.style.right = '2rem';
+            toast.style.backgroundColor = 'var(--accent-green)';
+            toast.style.color = '#070a13';
+            toast.style.padding = '1rem 1.5rem';
+            toast.style.borderRadius = '12px';
+            toast.style.boxShadow = '0 10px 25px rgba(16, 185, 129, 0.3)';
+            toast.style.fontWeight = '600';
+            toast.style.zIndex = '9999';
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(10px)';
+            toast.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+            toast.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${message}`;
+
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '1';
+                toast.style.transform = 'translateY(0)';
+            }, 50);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3500);
+        }
+    </script>
+</body>
+
+</html>
